@@ -138,7 +138,7 @@ lia-s-endless-adventure/
 
 ## 📜 Histórico
 
-- **v2.0.1 — 08/12/2026 — "O Dano Voltou"** 🩹 — correção: a Lia não sofria dano dos esqueletos (o ataque deles usava `<` e o esqueleto parava exatamente no limite do alcance, atacando o vazio para sempre); agora usa `<=` e o dano funciona — testado parada por 12s e até o fim de jogo por dano real. Também: joystick analógico no celular (arrastar move, empurrar para cima pula, até o fim corre), aviso para virar o celular em retrato e remoção de código morto do sistema de dificuldade.
+- **v2.0.1 — 08/12/2026 — "O Dano Voltou"** 🩹 — correção: a Lia não sofria dano dos esqueletos (o ataque deles usava `<` e o esqueleto parava exatamente no limite do alcance, atacando o vazio para sempre); agora usa `<=` e o dano funciona — testado parada por 12s e até o fim de jogo por dano real. Também: joystick analógico no celular (arrastar move, empurrar para cima pula, até o fim corre), aviso para virar o celular em retrato e remoção de código morto do sistema de dificuldade. Correção do 404 do site: o `BrowserRouter` não tinha `basename`, então no subcaminho do GitHub Pages nenhuma rota casava e a página inicial mostrava o 404 do próprio app em vez de redirecionar para o jogo — agora o roteador conhece o subcaminho e a raiz redireciona direto para o jogo.
 - **v2.0.0 — 08/12/2026 — "O Exército Não Para"** 💀 — super update: sprites da Lia de verdade embutidos (o jogo era invisível!), 3 tipos de esqueleto, chefão Rei Esqueleto a cada 5 níveis, 4 power-ups, dash, recorde salvo, mute, barra de combo, temas de céu por nível e 4 correções.
 - **v1.0 — 06/02/2026** — primeira versão: Lia contra esqueletos, combo, níveis, sons e controles mobile.
 
