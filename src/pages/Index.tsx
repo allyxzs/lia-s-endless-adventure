@@ -3,7 +3,7 @@ import { useEffect } from "react";
 const Index = () => {
   useEffect(() => {
     // Redirect to the game
-    window.location.href = "/lia-adventure/index.html";
+    window.location.href = "lia-adventure/index.html";
   }, []);
 
   return (
