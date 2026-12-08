@@ -37,7 +37,7 @@ Não tem fim. Não tem fase final. Só você, a espada e a pergunta: **até onde
 | **M** | 🔇 Silenciar |
 | **Esc / P** | Pausar |
 
-📱 **No celular** tem botões na tela: mover, pular, atacar e dash.
+📱 **No celular** tem joystick e botões na tela: arraste o joystick para mover (até o fim para correr), empurre para cima para pular, e use os botões para atacar (⚔️) e dash (💨). Em retrato aparece um aviso para virar o celular e jogar em tela cheia.
 
 ## 💀 Os inimigos
 
@@ -79,6 +79,9 @@ Eles aparecem flutuando pelo campo de tempos em tempos — é só encostar:
 
 ### Fim de jogo — com recorde batido
 ![Tela de fim de jogo](assets/print-gameover.png)
+
+### No celular — joystick, botões e tela cheia em paisagem
+![Jogo no celular em paisagem](assets/print-mobile-paisagem.png)
 
 ## 🚀 Como rodar
 
@@ -135,6 +138,7 @@ lia-s-endless-adventure/
 
 ## 📜 Histórico
 
+- **v2.0.1 — 08/12/2026 — "O Dano Voltou"** 🩹 — correção: a Lia não sofria dano dos esqueletos (o ataque deles usava `<` e o esqueleto parava exatamente no limite do alcance, atacando o vazio para sempre); agora usa `<=` e o dano funciona — testado parada por 12s e até o fim de jogo por dano real. Também: joystick analógico no celular (arrastar move, empurrar para cima pula, até o fim corre), aviso para virar o celular em retrato e remoção de código morto do sistema de dificuldade.
 - **v2.0.0 — 08/12/2026 — "O Exército Não Para"** 💀 — super update: sprites da Lia de verdade embutidos (o jogo era invisível!), 3 tipos de esqueleto, chefão Rei Esqueleto a cada 5 níveis, 4 power-ups, dash, recorde salvo, mute, barra de combo, temas de céu por nível e 4 correções.
 - **v1.0 — 06/02/2026** — primeira versão: Lia contra esqueletos, combo, níveis, sons e controles mobile.
 

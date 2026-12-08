@@ -748,6 +748,72 @@
             background: linear-gradient(135deg, #7b2fbe, #b967ff);
             border-color: #d0a2ff;
         }
+
+        /* Joystick (mobile) */
+        .joystick {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(6px);
+            touch-action: none;
+            flex-shrink: 0;
+        }
+        .joystick-knob {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 56px;
+            height: 56px;
+            margin: -28px 0 0 -28px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+            pointer-events: none;
+        }
+        .joystick::after {
+            content: 'arraste • ↑ pula';
+            position: absolute;
+            left: 0;
+            top: -22px;
+            white-space: nowrap;
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            pointer-events: none;
+        }
+
+        /* Aviso para virar o celular (só em retrato, em telas de toque) */
+        .rotate-hint {
+            display: none;
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 30;
+            background: rgba(13, 27, 42, 0.9);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 25px;
+            padding: 8px 14px;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            align-items: center;
+            gap: 10px;
+            backdrop-filter: blur(8px);
+        }
+        .rotate-hint button {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1rem;
+            cursor: pointer;
+            padding: 0 2px;
+        }
+        @media (orientation: portrait) and (pointer: coarse) {
+            .rotate-hint { display: flex; }
+        }
     </style>
 </head>
 <body>
@@ -803,6 +869,9 @@
             <!-- Mute button -->
             <button class="mute-btn" id="muteBtn" title="Silenciar (M)">🔊</button>
 
+            <!-- Rotate hint (mobile portrait) -->
+            <div class="rotate-hint" id="rotateHint">📱 Vire o celular para jogar em tela cheia <button id="rotateHintClose" aria-label="Fechar aviso">✕</button></div>
+
             <!-- Level Up Display -->
             <div class="levelup-display" id="levelUpDisplay">LEVEL UP!</div>
 
@@ -824,6 +893,7 @@
                     <span>💀 Esqueletos corredores e brutamontes</span>
                     <span>👑 Chefão Rei Esqueleto a cada 5 níveis</span>
                     <span>❤️⚡🛡️⭐ Power-ups pelo caminho</span>
+                    <span>🕹️ Joystick no celular: arraste para mover, empurre para cima para pular</span>
                     <span>💨 Dash com K &nbsp;•&nbsp; 🔇 Mudo com M</span>
                 </div>
                 <button class="game-btn game-btn-primary" id="startBtn">JOGAR</button>
@@ -914,9 +984,8 @@
 
     <!-- Mobile Controls -->
     <div class="mobile-controls" id="mobileControls">
-        <div class="mobile-btn-group">
-            <button class="mobile-btn" id="mobileLeft">◀</button>
-            <button class="mobile-btn" id="mobileRight">▶</button>
+        <div class="joystick" id="joystick">
+            <div class="joystick-knob" id="joystickKnob"></div>
         </div>
         <div class="mobile-btn-group">
             <button class="mobile-btn jump" id="mobileJump">▲</button>
@@ -1014,6 +1083,8 @@
             bossBarFill: document.getElementById('bossBarFill'),
             powerupsHud: document.getElementById('powerupsHud'),
             muteBtn: document.getElementById('muteBtn'),
+            rotateHint: document.getElementById('rotateHint'),
+            rotateHintClose: document.getElementById('rotateHintClose'),
             bestScoreDisplay: document.getElementById('bestScoreDisplay'),
             newRecordBadge: document.getElementById('newRecordBadge'),
             finalCombo: document.getElementById('finalCombo'),
@@ -1027,8 +1098,8 @@
             finalKills: document.getElementById('finalKills'),
             finalTime: document.getElementById('finalTime'),
             mobileControls: document.getElementById('mobileControls'),
-            mobileLeft: document.getElementById('mobileLeft'),
-            mobileRight: document.getElementById('mobileRight'),
+            joystick: document.getElementById('joystick'),
+            joystickKnob: document.getElementById('joystickKnob'),
             mobileJump: document.getElementById('mobileJump'),
             mobileAttack: document.getElementById('mobileAttack'),
             mobileDash: document.getElementById('mobileDash')
@@ -1052,6 +1123,7 @@
             startTime: 0,
             backgroundOffset: 0,
             keys: {},
+            joyX: 0,
             particles: [],
             damageIndicators: [],
             powerups: [],
@@ -1250,20 +1322,31 @@
                 // Reset horizontal velocity
                 this.velocityX = 0;
 
-                // Movement input
-                if (game.keys['a'] || game.keys['arrowleft']) {
-                    this.velocityX = -CONFIG.player.speed;
-                    this.facingRight = false;
-                }
-                if (game.keys['d'] || game.keys['arrowright']) {
-                    this.velocityX = CONFIG.player.speed;
-                    this.facingRight = true;
-                }
+                // Joystick (mobile): movimento analogico; empurrar ate o
+                // fim corre, como o Shift no teclado
+                if (game.joyX) {
+                    this.velocityX = game.joyX * CONFIG.player.speed;
+                    this.facingRight = game.joyX > 0;
+                    this.isRunning = Math.abs(game.joyX) > 0.85;
+                    if (this.isRunning) {
+                        this.velocityX *= CONFIG.player.runMultiplier;
+                    }
+                } else {
+                    // Movement input (teclado)
+                    if (game.keys['a'] || game.keys['arrowleft']) {
+                        this.velocityX = -CONFIG.player.speed;
+                        this.facingRight = false;
+                    }
+                    if (game.keys['d'] || game.keys['arrowright']) {
+                        this.velocityX = CONFIG.player.speed;
+                        this.facingRight = true;
+                    }
 
-                // Running
-                this.isRunning = game.keys['shift'];
-                if (this.isRunning && this.velocityX !== 0) {
-                    this.velocityX *= CONFIG.player.runMultiplier;
+                    // Running
+                    this.isRunning = game.keys['shift'];
+                    if (this.isRunning && this.velocityX !== 0) {
+                        this.velocityX *= CONFIG.player.runMultiplier;
+                    }
                 }
 
                 // Power-up de velocidade
@@ -1543,8 +1626,10 @@
                 this.lastAttackTime = Date.now();
 
                 // Check if player is in range
+                // (<= e nao <: o esqueleto para exatamente no limite do alcance,
+                // e com < ele atacava no vazio para sempre sem acertar a Lia)
                 const distanceToPlayer = Math.abs(player.x - this.x);
-                if (distanceToPlayer < this.attackRange) {
+                if (distanceToPlayer <= this.attackRange) {
                     player.takeDamage(this.damage);
                 }
             }
@@ -1893,8 +1978,8 @@
                 // Heal player a bit
                 player.health = Math.min(CONFIG.player.maxHealth, player.health + 20);
 
-                // Update difficulty
-                CONFIG.enemy.baseSpeed += 0.2;
+                // Update difficulty (a velocidade por nivel ja esta no
+                // construtor do inimigo: stats.speed + (level - 1) * 0.3)
                 if (CONFIG.enemy.spawnRate > 800) {
                     CONFIG.enemy.spawnRate -= 100;
                 }
@@ -2181,15 +2266,65 @@
                 game.keys[key] = false;
             };
 
-            elements.mobileLeft.addEventListener('touchstart', handleTouchStart('a'));
-            elements.mobileLeft.addEventListener('touchend', handleTouchEnd('a'));
-            elements.mobileRight.addEventListener('touchstart', handleTouchStart('d'));
-            elements.mobileRight.addEventListener('touchend', handleTouchEnd('d'));
             elements.mobileJump.addEventListener('touchstart', handleTouchStart('jump'));
             elements.mobileJump.addEventListener('touchend', handleTouchEnd('jump'));
             elements.mobileAttack.addEventListener('touchstart', handleTouchStart('attack'));
             elements.mobileAttack.addEventListener('touchend', handleTouchEnd('attack'));
             elements.mobileDash.addEventListener('touchstart', (e) => { e.preventDefault(); player.dash(); });
+
+            // Joystick: arrastar move a Lia (analogico), empurrar para cima pula
+            const joy = elements.joystick;
+            const knob = elements.joystickKnob;
+            const RADIUS = 40;
+            let joyId = null;
+            let joyJumped = false;
+
+            function joyCenter() {
+                const r = joy.getBoundingClientRect();
+                return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+            }
+
+            function joyMove(e) {
+                const t = [...e.changedTouches].find(t => t.identifier === joyId);
+                if (!t) return;
+                e.preventDefault();
+                const c = joyCenter();
+                let dx = t.clientX - c.x;
+                let dy = t.clientY - c.y;
+                const len = Math.hypot(dx, dy);
+                if (len > RADIUS) {
+                    dx = dx / len * RADIUS;
+                    dy = dy / len * RADIUS;
+                }
+                knob.style.transform = `translate(${dx}px, ${dy}px)`;
+                game.joyX = Math.abs(dx) < 6 ? 0 : dx / RADIUS;
+                // Empurrar para cima pula (uma vez por empurrada)
+                if (dy < -30 && !joyJumped) {
+                    joyJumped = true;
+                    player.jump();
+                } else if (dy > -15) {
+                    joyJumped = false;
+                }
+            }
+
+            function joyEnd(e) {
+                const t = [...e.changedTouches].find(t => t.identifier === joyId);
+                if (!t) return;
+                joyId = null;
+                joyJumped = false;
+                game.joyX = 0;
+                knob.style.transform = 'translate(0, 0)';
+            }
+
+            joy.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (joyId !== null) return;
+                joyId = e.changedTouches[0].identifier;
+                joyMove(e);
+            }, { passive: false });
+            joy.addEventListener('touchmove', joyMove, { passive: false });
+            joy.addEventListener('touchend', joyEnd);
+            joy.addEventListener('touchcancel', joyEnd);
         }
 
         // Detect mobile
@@ -2202,6 +2337,9 @@
         elements.startBtn.addEventListener('click', startGame);
         elements.restartBtn.addEventListener('click', startGame);
         elements.muteBtn.addEventListener('click', toggleMute);
+        elements.rotateHintClose.addEventListener('click', () => {
+            elements.rotateHint.style.display = 'none';
+        });
 
         // Initialize
         window.addEventListener('load', () => {
